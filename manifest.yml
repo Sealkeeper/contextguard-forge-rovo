@@ -1,7 +1,7 @@
 modules:
   rovo:agent:
     - key: contextguard-agent
-      name: ContextGuard Incident & Rollback Agent
+      name: ContextGuard Release Agent
       description: >-
         Synthesizes cross-product context across Jira incidents, Confluence runbooks
         and postmortems, and Bitbucket PR diffs to compute deterministic blast-radius
@@ -45,13 +45,12 @@ modules:
   action:
     - key: analyze-incident-context
       name: Analyze Incident Context Graph
-      function: rovo-analyze-context
+      function: rovo-ctx-fn
       actionVerb: GET
       description: >-
         Builds a deterministic cross-product causal context graph linking a Jira
-        incident or release ticket with related Confluence runbooks/postmortems,
-        Bitbucket PR diffs, and downstream services, including cycle detection,
-        critical-path ranking, and dependency confidence scores.
+        incident with Confluence runbooks/postmortems, Bitbucket PR diffs, and
+        downstream services, with cycle detection and critical-path ranking.
       inputs:
         issueKey:
           title: Jira Issue Key
@@ -66,7 +65,7 @@ modules:
 
     - key: score-blast-radius
       name: Score Blast Radius & Release Risk
-      function: rovo-score-blast-radius
+      function: rovo-risk-fn
       actionVerb: GET
       description: >-
         Evaluates deterministic release and incident blast radius across changed files,
@@ -86,7 +85,7 @@ modules:
 
     - key: generate-safe-rollback
       name: Generate Safe-Rollback Runbook
-      function: rovo-generate-safe-rollback
+      function: rovo-rb-fn
       actionVerb: GET
       description: >-
         Produces an executable Safe-Rollback Runbook with pre-flight health checks,
@@ -106,7 +105,7 @@ modules:
 
     - key: post-incident-brief
       name: Post Incident Context Brief to Jira
-      function: rovo-post-incident-brief
+      function: rovo-post-fn
       actionVerb: CREATE
       description: >-
         Publishes a structured ContextGuard incident brief (causal graph summary,
@@ -128,7 +127,7 @@ modules:
     - key: contextguard-jira-panel
       resource: panel-ui
       resolver:
-        function: jira-panel-resolver
+        function: jira-panel-fn
       title: ContextGuard Risk & Rollback
       icon: resource:panel-ui;icon.svg
 
@@ -136,23 +135,23 @@ modules:
     - key: contextguard-confluence-byline
       resource: panel-ui
       resolver:
-        function: confluence-byline-resolver
+        function: conf-byline-fn
       title: ContextGuard Linkages
       tooltip: Inspect linked Jira incidents, blast-radius tier, and rollback guardrails for this Confluence runbook
       icon: resource:panel-ui;icon.svg
 
   function:
-    - key: rovo-analyze-context
+    - key: rovo-ctx-fn
       handler: index.rovoAnalyzeContext
-    - key: rovo-score-blast-radius
+    - key: rovo-risk-fn
       handler: index.rovoScoreBlastRadius
-    - key: rovo-generate-safe-rollback
+    - key: rovo-rb-fn
       handler: index.rovoGenerateSafeRollback
-    - key: rovo-post-incident-brief
+    - key: rovo-post-fn
       handler: index.rovoPostIncidentBrief
-    - key: jira-panel-resolver
+    - key: jira-panel-fn
       handler: index.jiraPanelResolver
-    - key: confluence-byline-resolver
+    - key: conf-byline-fn
       handler: index.confluenceBylineResolver
 
 resources:
@@ -171,5 +170,5 @@ permissions:
 app:
   runtime:
     name: nodejs22.x
-  # Replaced automatically when running `forge register` in your Atlassian developer site
-  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  # Registered Codegeist 2026 production Forge App ID (run `forge register` to rebind your own developer site)
+  id: ari:cloud:ecosystem::app/1ab047f3-0943-4b6d-881c-b3581d3eb8c6
