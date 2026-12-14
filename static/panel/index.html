@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ContextGuard Forge Panel</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 14px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      font-size: 13px;
+    }
+    .panel {
+      border: 1px solid #233252;
+      border-radius: 10px;
+      padding: 14px;
+      background: #111c33;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(239, 68, 68, 0.2);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.5);
+    }
+    .badge.safe {
+      background: rgba(16, 185, 129, 0.2);
+      color: #34d399;
+      border-color: rgba(16, 185, 129, 0.45);
+    }
+    .row { margin: 6px 0; color: #cbd5e1; }
+    code {
+      display: block;
+      margin-top: 6px;
+      padding: 8px;
+      border-radius: 6px;
+      background: #070d18;
+      color: #7dd3fc;
+      font-size: 12px;
+      overflow-x: auto;
+    }
+    button {
+      margin-top: 10px;
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 7px 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="panel" id="panelRoot">
+    <div class="header">
+      <strong>ContextGuard Risk &amp; Safe-Rollback</strong>
+      <span class="badge" id="tierBadge">LOADING</span>
+    </div>
+    <div class="row" id="summaryText">Connecting to Forge resolver...</div>
+    <div class="row" id="guardrailText"></div>
+    <code id="nextCommand">Awaiting analysis...</code>
+    <button id="refreshBtn" type="button">Re-run Context Analysis</button>
+  </div>
+
+  <script>
+    const FALLBACK_SAMPLE = {
+      issueKey: 'INV-2194',
+      blastRadius: { tier: 'CRITICAL', score: 92, impactedTeams: ['Inventory Platform', 'Order Management', 'Logistics Ops', 'Discovery Team'] },
+      rollbackPlan: {
+        mode: 'BLOCKED_DESTRUCTIVE_SCHEMA',
+        automatedRollbackAllowed: false,
+        steps: [{ command: 'flags-cli set ff.inventory.v2_partition_read --env=production --rollout=0 --reason="INV-2194 lock containment"' }]
+      }
+    };
+
+    function renderPanel(data) {
+      const badge = document.getElementById('tierBadge');
+      const tier = data?.blastRadius?.tier || 'MEDIUM';
+      const score = data?.blastRadius?.score ?? 0;
+      badge.textContent = `${tier} (${score}/100)`;
+      badge.className = data?.rollbackPlan?.automatedRollbackAllowed ? 'badge safe' : 'badge';
+      document.getElementById('summaryText').textContent =
+        `${data.issueKey} · Mode: ${data.rollbackPlan.mode} · Impacted Teams: ${(data.blastRadius.impactedTeams || []).join(', ')}`;
+      document.getElementById('guardrailText').textContent = data.rollbackPlan.automatedRollbackAllowed
+        ? 'Guardrail PASS: Safe feature-flag degradation + controlled revert available.'
+        : 'Guardrail BLOCKED: Irreversible DB schema migration detected. Automated migrate:down halted.';
+      document.getElementById('nextCommand').textContent =
+        data.rollbackPlan.steps?.[0]?.command || 'No rollback command required.';
+    }
+
+    async function loadData() {
+      try {
+        if (window.AP && typeof window.AP.invoke === 'function') {
+          const res = await window.AP.invoke('jiraPanelResolver', { action: 'runFullAnalysis' });
+          if (res && res.ok) {
+            renderPanel(res);
+            return;
+          }
+        }
+      } catch (_err) {
+        // Gracefully use built-in preview when opened outside Jira Cloud iframe
+      }
+      renderPanel(FALLBACK_SAMPLE);
+    }
+
+    document.getElementById('refreshBtn').addEventListener('click', loadData);
+    loadData();
+  </script>
+</body>
+</html>

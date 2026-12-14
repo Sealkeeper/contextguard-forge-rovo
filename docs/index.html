@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 4L56 14V31C56 46.5 45.8 57.1 32 61C18.2 57.1 8 46.5 8 31V14L32 4Z' fill='%230F172A' stroke='%2338BDF8' stroke-width='4'/%3E%3Ccircle cx='32' cy='34' r='8' fill='%2310B981'/%3E%3C/svg%3E" />
+  <title>ContextGuard — Cross-Product Incident Context Graph &amp; Safe-Rollback Rovo Agent</title>
+  <style>
+    :root {
+      --bg: #080e1a;
+      --panel: #10192d;
+      --panel-alt: #142038;
+      --border: #233252;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --indigo: #818cf8;
+      --jira: #2684ff;
+      --confluence: #38bdf8;
+      --bitbucket: #a78bfa;
+      --service: #34d399;
+      --low: #10b981;
+      --medium: #f59e0b;
+      --high: #f97316;
+      --critical: #ef4444;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { max-width: 100%; overflow-x: hidden; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: radial-gradient(circle at top right, #112240 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+    a { color: inherit; text-decoration: none; }
+    .showcase-ribbon {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 24px;
+      background: linear-gradient(90deg, rgba(14, 165, 233, 0.14), rgba(99, 102, 241, 0.14));
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+    }
+    .ribbon-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .ribbon-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 7px;
+      font-weight: 600;
+      font-size: 12px;
+      border: 1px solid var(--border);
+      background: rgba(16, 25, 45, 0.9);
+      color: var(--text);
+    }
+    .ribbon-link:hover { border-color: var(--accent); color: #fff; }
+    .ribbon-link.video-cta {
+      background: linear-gradient(135deg, #059669, #0284c7);
+      border-color: #34d399;
+      color: #fff;
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 24px;
+      background: rgba(16, 25, 45, 0.92);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(8px);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .brand small {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .pill {
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .pill:hover { border-color: var(--accent); color: #fff; }
+    .pill.active {
+      background: linear-gradient(135deg, #1d4ed8, #4f46e5);
+      border-color: #60a5fa;
+      color: #fff;
+      box-shadow: 0 0 0 1px rgba(96, 165, 250, 0.35);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      border: 1px solid #38bdf8;
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary:hover { filter: brightness(1.1); }
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-ghost:hover { border-color: var(--accent); }
+    select.env-select {
+      background: var(--panel-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .container {
+      max-width: 1420px;
+      margin: 0 auto;
+      padding: 20px 24px 48px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 18px;
+    }
+    .container > *, .grid-main > *, .surface-grid > *, .summary-strip > * {
+      min-width: 0;
+    }
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+    }
+    .metric-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .metric-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .metric-value {
+      margin-top: 6px;
+      font-size: 24px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .metric-sub {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .tier-LOW { background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); }
+    .tier-MEDIUM { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); }
+    .tier-HIGH { background: rgba(249, 115, 22, 0.18); color: #fb923c; border: 1px solid rgba(249, 115, 22, 0.45); }
+    .tier-CRITICAL { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.55); }
+    .grid-main {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: 18px;
+    }
+    @media (max-width: 1024px) {
+      .grid-main { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      min-width: 0;
+    }
+    .metric-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      min-width: 0;
+    }
+    .surface-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .surface-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 16px;
+    }
+    .surface-mock {
+      background: #0b1324;
+      border: 1px solid #233252;
+      border-radius: 12px;
+      padding: 14px;
+      min-width: 0;
+    }
+    .surface-mock-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid #1e2b45;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .surface-mock.active-surface {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.3);
+    }
+    @media (max-width: 640px) {
+      .showcase-ribbon { padding: 9px 14px; }
+      .topbar { padding: 12px 14px; }
+      .container { padding: 14px 12px 36px; }
+      .summary-strip { grid-template-columns: 1fr; }
+      .card { padding: 14px; }
+      .brand h1 { font-size: 16px; }
+      .pill, .btn-primary, .btn-ghost, select.env-select { font-size: 12px; padding: 6px 10px; max-width: 100%; }
+      #contextSvg { height: 270px; }
+      .surface-grid { grid-template-columns: 1fr; }
+    }
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .card-header h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .graph-stage {
+      background: #070d18;
+      border: 1px solid #1b2842;
+      border-radius: 10px;
+      overflow: hidden;
+      position: relative;
+    }
+    #contextSvg {
+      width: 100%;
+      height: 410px;
+      display: block;
+    }
+    .inspector {
+      margin-top: 12px;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 13px;
+    }
+    .factor-row {
+      margin-bottom: 10px;
+    }
+    .factor-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 4px;
+    }
+    .bar-bg {
+      height: 8px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+    .alert-banner {
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      font-size: 13px;
+    }
+    .alert-blocked {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.55);
+      color: #fecaca;
+    }
+    .alert-safe {
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #a7f3d0;
+    }
+    .rovo-log {
+      background: #060b14;
+      border: 1px solid #1e2d4a;
+      border-radius: 10px;
+      padding: 12px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: #cbd5e1;
+      max-height: 210px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+    .step-item {
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .step-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    pre.cmd {
+      margin: 8px 0 0;
+      padding: 9px 11px;
+      background: #060b14;
+      border: 1px solid #1d2b45;
+      border-radius: 8px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: #7dd3fc;
+      overflow-x: auto;
+    }
+    .checklist label {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #0c1426;
+      border: 1px solid #1c2a44;
+      margin-bottom: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      min-width: 0;
+    }
+    .checklist label > div {
+      min-width: 0;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .alert-banner code {
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .checklist input[type="checkbox"] {
+      margin-top: 3px;
+      accent-color: #38bdf8;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid #1e2b45;
+    }
+    th { color: var(--muted); font-weight: 600; }
+    .footer-note {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="showcase-ribbon">
+    <div>
+      <strong style="color:#f8fafc;">Atlassian Forge (<code style="color:#7dd3fc;">nodejs22.x</code>)</strong>
+      &middot; <span style="color:var(--muted);">Rovo Agent (<code>rovo:agent</code> + 4 <code>action</code>s) &middot; <code>jira:issuePanel</code> &middot; <code>confluence:contentBylineItem</code></span>
+    </div>
+    <div class="ribbon-links">
+      <a class="ribbon-link video-cta" href="./demo.html">&#9654; Watch 2.5-min HD Video</a>
+      <a class="ribbon-link" href="#forgeSurfaces">Jira &amp; Confluence Views</a>
+      <a class="ribbon-link" href="https://github.com/Sealkeeper/contextguard-forge-rovo" target="_blank" rel="noopener noreferrer">GitHub Repo &nearr;</a>
+    </div>
+  </div>
+  <header class="topbar">
+    <div class="brand">
+      <svg width="36" height="36" viewBox="0 0 64 64" fill="none" aria-label="ContextGuard Shield">
+        <path d="M32 4L56 14V31C56 46.5 45.8 57.1 32 61C18.2 57.1 8 46.5 8 31V14L32 4Z" fill="#0F172A" stroke="#38BDF8" stroke-width="3.5"/>
+        <circle cx="22" cy="24" r="4.5" fill="#38BDF8"/>
+        <circle cx="42" cy="24" r="4.5" fill="#818CF8"/>
+        <circle cx="32" cy="41" r="5" fill="#10B981"/>
+        <path d="M25.8 25.8L29.5 36.8M38.2 25.8L34.5 36.8M26.5 24H37.5" stroke="#E2E8F0" stroke-width="2.4" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <h1>ContextGuard <span class="badge tier-LOW" style="margin-left:6px;">Codegeist 2026</span></h1>
+        <small>Cross-Product Incident Context Graph &amp; Safe-Rollback Rovo Agent &middot; Zero-Login Interactive Console</small>
+      </div>
+    </div>
+    <div class="controls">
+      <button class="pill active" data-scenario="INV-2194">INV-2194 &middot; DB Lock (CRITICAL)</button>
+      <button class="pill" data-scenario="PAY-4821">PAY-4821 &middot; Pay Timeout (HIGH)</button>
+      <button class="pill" data-scenario="GW-7703">GW-7703 &middot; Auth Drift (MEDIUM)</button>
+      <select id="envSelect" class="env-select" aria-label="Deployment Environment">
+        <option value="production" selected>Env: production (1.00x)</option>
+        <option value="canary">Env: canary (0.85x)</option>
+        <option value="staging">Env: staging (0.65x)</option>
+      </select>
+      <button id="runRovoBtn" class="btn-primary">Run Rovo Context Analysis</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="summary-strip" id="summaryStrip"></section>
+
+    <section class="grid-main">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Causal Context Graph (Jira &times; Confluence &times; Bitbucket &times; Services)</h2>
+            <div id="incidentSubtitle" style="font-size:12px;color:var(--muted);margin-top:2px;"></div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button id="togglePathBtn" class="btn-ghost">Highlight Critical Path: ON</button>
+          </div>
+        </div>
+        <div class="legend" style="margin-bottom:10px;">
+          <span><i class="dot" style="background:var(--bitbucket);"></i>Bitbucket PR / Files</span>
+          <span><i class="dot" style="background:var(--jira);"></i>Jira Incident / Epic</span>
+          <span><i class="dot" style="background:var(--confluence);"></i>Confluence Runbook / Postmortem</span>
+          <span><i class="dot" style="background:var(--service);"></i>Impacted Services</span>
+          <span><i class="dot" style="background:var(--critical);"></i>Cycle / Hotspot Alert</span>
+        </div>
+        <div class="graph-stage">
+          <svg id="contextSvg" viewBox="0 0 860 410" role="img" aria-label="Interactive Incident Causal Context Graph"></svg>
+        </div>
+        <div class="inspector" id="nodeInspector">
+          Click any node in the graph to inspect cross-product provenance, centrality, and causal links.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Blast Radius Breakdown &amp; Rovo Agent Trace</h2>
+          <button id="postBriefBtn" class="btn-ghost">Simulate Jira Brief Post</button>
+        </div>
+        <div id="factorBars"></div>
+        <h3 style="font-size:13px;margin:14px 0 8px;color:var(--muted);">Downstream SLO Burn Alerts</h3>
+        <div style="overflow-x:auto;">
+          <table id="sloTable">
+            <thead>
+              <tr><th>Service</th><th>Team</th><th>Tier</th><th>Burn</th><th>Status</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <h3 style="font-size:13px;margin:14px 0 8px;color:var(--muted);">Rovo Agent Action Execution Log</h3>
+        <div class="rovo-log" id="rovoLog">Click "Run Rovo Context Analysis" to execute all 4 Forge Rovo actions.</div>
+      </div>
+    </section>
+
+    <section class="grid-main">
+      <div class="card">
+        <div class="card-header">
+          <h2>Safe-Rollback Runbook &amp; Schema Guardrails</h2>
+          <div style="display:flex;gap:8px;">
+            <button id="copyMdBtn" class="btn-ghost">Copy Markdown</button>
+            <button id="downloadMdBtn" class="btn-primary">Export Runbook (.md)</button>
+          </div>
+        </div>
+        <div id="guardrailBanner"></div>
+        <div id="rollbackSteps"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Pre-Flight Safety Checklist</h2>
+          <span id="checkProgress" class="badge tier-MEDIUM">0 / 0 Verified</span>
+        </div>
+        <div class="checklist" id="preflightList"></div>
+        <h3 style="font-size:13px;margin:14px 0 8px;color:var(--muted);">Linked Confluence Runbooks &amp; Postmortems</h3>
+        <div id="confluenceRefs" style="font-size:13px;"></div>
+      </div>
+    </section>
+
+    <section class="card" id="forgeSurfaces">
+      <div class="card-header">
+        <div>
+          <h2>Atlassian In-Product Surfaces Preview (Jira Issue Panel &amp; Confluence Byline)</h2>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px;">Live simulation of Forge Custom UI resolvers (<code>jiraPanelResolver</code> &amp; <code>confluenceBylineResolver</code>) synchronized to the active incident</div>
+        </div>
+        <div class="surface-tabs">
+          <button type="button" class="pill active" data-surface="both">Split View</button>
+          <button type="button" class="pill" data-surface="jira">Focus Jira Panel</button>
+          <button type="button" class="pill" data-surface="confluence">Focus Confluence Byline</button>
+        </div>
+      </div>
+      <div class="surface-grid">
+        <div class="surface-mock active-surface" id="jiraSurfaceCard">
+          <div class="surface-mock-head">
+            <span><strong style="color:#60a5fa;">Jira Cloud</strong> &middot; <code>jira:issuePanel</code> (<code>contextguard-jira-panel</code>)</span>
+            <span id="jiraSurfaceBadge" class="badge tier-CRITICAL">CRITICAL</span>
+          </div>
+          <div id="jiraSurfaceBody" style="font-size:13px;"></div>
+        </div>
+        <div class="surface-mock active-surface" id="confluenceSurfaceCard">
+          <div class="surface-mock-head">
+            <span><strong style="color:#38bdf8;">Confluence Cloud</strong> &middot; <code>confluence:contentBylineItem</code></span>
+            <span id="confSurfaceBadge" class="badge tier-HIGH">LINKED INCIDENT</span>
+          </div>
+          <div id="confluenceSurfaceBody" style="font-size:13px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="footer-note">
+      ContextGuard &middot; Atlassian Forge (`nodejs22.x`) + Rovo Agent (`rovo:agent` + `action` + `jira:issuePanel` + `confluence:contentBylineItem`) &middot; 100% Deterministic Engine, Zero External Trackers
+    </div>
+  </main>
+
+  <script>
+    const SCENARIOS = {
+      'INV-2194': {
+        id: 'INV-2194',
+        title: 'Inventory write lock contention & destructive legacy SKU column drop',
+        severity: 'SEV-1',
+        pr: {
+          id: 'BB-934',
+          title: 'chore(db): drop legacy_sku_code column and rebuild primary stock index',
+          commitSha: 'd44e8b1039aa',
+          previousReleaseTag: 'v4.18.2',
+          service: 'inventory-ledger',
+          files: [
+            { path: 'src/inventory/stock_lock_manager.ts', historicalIncidents: 5, churn30d: 14, lines: 297, postmortem: true },
+            { path: 'migrations/20261214_drop_legacy_sku_idx.sql', historicalIncidents: 2, churn30d: 6, lines: 34, postmortem: false },
+            { path: 'src/inventory/reservation_sync.ts', historicalIncidents: 2, churn30d: 8, lines: 95, postmortem: false }
+          ],
+          migrations: [
+            {
+              file: 'migrations/20261214_drop_legacy_sku_idx.sql',
+              sql: 'ALTER TABLE inventory_stock DROP COLUMN legacy_sku_code;\nDROP INDEX idx_inventory_stock_sku_v1;\nCREATE INDEX idx_inventory_stock_partition_v2 ON inventory_stock (warehouse_id, partition_sku);'
+            }
+          ]
+        },
+        jiraLinks: [
+          { key: 'INV-2010', type: 'Epic', summary: 'SKU Partition v2 cutover & legacy column retirement' },
+          { key: 'OMS-418', type: 'Incident', summary: 'Order reservation queue backlog >42,000 pending jobs' }
+        ],
+        confluence: [
+          { id: 'CONF-91044', type: 'runbook', title: 'Zero-Downtime PostgreSQL Expand-Contract Migration Standard', guidance: 'Never execute DROP COLUMN in the same release as code cutover; use dual-write shadow columns.' },
+          { id: 'CONF-65312', type: 'postmortem', title: 'PM-2025-11: AccessExclusiveLock Outage During Index Rebuild', guidance: 'Non-concurrent index drops block reservation readers across order-management.' }
+        ],
+        featureFlag: {
+          key: 'ff.inventory.v2_partition_read',
+          from: 'enabled (100%)',
+          to: 'disabled (0%)',
+          cmd: 'flags-cli set ff.inventory.v2_partition_read --env=production --rollout=0 --reason="INV-2194 lock containment"'
+        },
+        deployment: { platform: 'kubernetes', namespace: 'inventory-prod', name: 'inventory-ledger', health: 'https://inventory-ledger.internal.example/healthz/db', query: 'pg_stat_activity_blocked_queries{db="inventory_prod"}' },
+        services: [
+          { name: 'inventory-ledger', tier: 'tier-0', team: 'Inventory Platform', slo: '99.99%', burn: 18.5, dependsOn: ['reservation-sync'] },
+          { name: 'order-management', tier: 'tier-0', team: 'Order Management', slo: '99.95%', burn: 12.1, dependsOn: ['inventory-ledger'] },
+          { name: 'reservation-sync', tier: 'tier-1', team: 'Order Management', slo: '99.9%', burn: 10.4, dependsOn: ['order-management'] },
+          { name: 'warehouse-dispatch', tier: 'tier-1', team: 'Logistics Ops', slo: '99.9%', burn: 6.2, dependsOn: ['order-management'] },
+          { name: 'catalog-search', tier: 'tier-2', team: 'Discovery Team', slo: '99.5%', burn: 2.3, dependsOn: ['inventory-ledger'] }
+        ]
+      },
+      'PAY-4821': {
+        id: 'PAY-4821',
+        title: 'Checkout payment authorization p99 latency spike (>8.4s) after retry-pool tuning',
+        severity: 'SEV-1',
+        pr: {
+          id: 'BB-1842',
+          title: 'feat(payments): increase adaptive retry budget & shrink idle pool TTL',
+          commitSha: 'a91f4c28d7e1',
+          previousReleaseTag: 'v2.41.3',
+          service: 'payments-gateway',
+          files: [
+            { path: 'src/payments/gateway_pool.ts', historicalIncidents: 4, churn30d: 11, lines: 210, postmortem: true },
+            { path: 'src/payments/retry_policy.ts', historicalIncidents: 3, churn30d: 9, lines: 120, postmortem: true },
+            { path: 'config/feature_flags.yaml', historicalIncidents: 1, churn30d: 4, lines: 16, postmortem: false }
+          ],
+          migrations: [
+            {
+              file: 'migrations/20261214_add_retry_budget_col.sql',
+              sql: 'ALTER TABLE payment_attempts ADD COLUMN retry_budget_ms INTEGER NULL;'
+            }
+          ]
+        },
+        jiraLinks: [
+          { key: 'PAY-4500', type: 'Epic', summary: 'Adaptive retry & connection pool resilience Q4' },
+          { key: 'CHK-912', type: 'Bug', summary: 'Elevated 504 gateway timeouts on international card captures' }
+        ],
+        confluence: [
+          { id: 'CONF-88201', type: 'runbook', title: 'Payments Gateway Circuit Breaker & Pool Drain Runbook', guidance: 'Disable ff.payments.adaptive_retry_v2 before recycling pods to avoid retry storms.' },
+          { id: 'CONF-74109', type: 'postmortem', title: 'PM-2026-09: Connection Pool Exhaustion Under Retries', guidance: 'Retry fan-out >3x without jitter saturates upstream acquirer sockets in 90s.' },
+          { id: 'CONF-69004', type: 'adr', title: 'ADR-041: Bounded Timeout Budgets Across Checkout Mesh', guidance: 'Total downstream timeout sum must stay below 3500ms.' }
+        ],
+        featureFlag: {
+          key: 'ff.payments.adaptive_retry_v2',
+          from: 'enabled (100%)',
+          to: 'disabled (0%)',
+          cmd: 'flags-cli set ff.payments.adaptive_retry_v2 --env=production --rollout=0 --reason="PAY-4821 containment"'
+        },
+        deployment: { platform: 'kubernetes', namespace: 'payments-prod', name: 'payments-gateway', health: 'https://payments-gateway.internal.example/healthz/ready', query: 'sum(rate(http_requests_total{service="payments-gateway",status=~"5.."}[2m]))' },
+        services: [
+          { name: 'payments-gateway', tier: 'tier-0', team: 'Payments Core', slo: '99.99%', burn: 14.2, dependsOn: [] },
+          { name: 'checkout-orchestrator', tier: 'tier-0', team: 'Checkout Experience', slo: '99.95%', burn: 9.8, dependsOn: ['payments-gateway'] },
+          { name: 'billing-ledger', tier: 'tier-1', team: 'Finance Engineering', slo: '99.9%', burn: 4.5, dependsOn: ['payments-gateway'] },
+          { name: 'order-fulfillment', tier: 'tier-1', team: 'Fulfillment Platform', slo: '99.9%', burn: 3.1, dependsOn: ['checkout-orchestrator'] }
+        ]
+      },
+      'GW-7703': {
+        id: 'GW-7703',
+        title: 'Edge API Gateway 401 surge due to strict JWT audience claim drift',
+        severity: 'SEV-2',
+        pr: {
+          id: 'BB-3109',
+          title: 'fix(auth): enforce single canonical aud claim on bearer tokens',
+          commitSha: '7c3b2e91f004',
+          previousReleaseTag: 'v3.12.7',
+          service: 'edge-api-gateway',
+          files: [
+            { path: 'src/gateway/jwks_verifier.ts', historicalIncidents: 2, churn30d: 7, lines: 71, postmortem: true },
+            { path: 'src/gateway/audience_policy.ts', historicalIncidents: 1, churn30d: 5, lines: 49, postmortem: false },
+            { path: 'deploy/helm/values-prod.yaml', historicalIncidents: 0, churn30d: 3, lines: 8, postmortem: false }
+          ],
+          migrations: []
+        },
+        jiraLinks: [
+          { key: 'SEC-1204', type: 'Epic', summary: 'Enforce strict OAuth2 audience validation across edge gateways' }
+        ],
+        confluence: [
+          { id: 'CONF-99210', type: 'runbook', title: 'Edge JWT Key Rotation & Audience Compatibility Rollback SOP', guidance: 'Switch ff.gateway.strict_aud_enforcement to audit-only mode while partners rotate claims.' },
+          { id: 'CONF-81502', type: 'adr', title: 'ADR-058: Dual-Audience Grace Period for External OAuth Clients', guidance: 'Require 14-day shadow telemetry before hard rejecting legacy audience claims.' }
+        ],
+        featureFlag: {
+          key: 'ff.gateway.strict_aud_enforcement',
+          from: 'enforce',
+          to: 'audit-only',
+          cmd: 'flags-cli set ff.gateway.strict_aud_enforcement --env=production --variant=audit-only --reason="GW-7703 recovery"'
+        },
+        deployment: { platform: 'helm', namespace: 'edge-prod', name: 'edge-api-gateway', health: 'https://edge-api-gateway.internal.example/healthz/jwks', query: 'sum(rate(gateway_auth_rejections_total{reason="aud_mismatch"}[2m]))' },
+        services: [
+          { name: 'edge-api-gateway', tier: 'tier-0', team: 'Edge Security', slo: '99.99%', burn: 7.4, dependsOn: [] },
+          { name: 'partner-webhook-relay', tier: 'tier-1', team: 'Partner Integrations', slo: '99.9%', burn: 6.1, dependsOn: ['edge-api-gateway'] },
+          { name: 'mobile-bff', tier: 'tier-1', team: 'Mobile Platform', slo: '99.95%', burn: 4.8, dependsOn: ['edge-api-gateway'] },
+          { name: 'customer-portal', tier: 'tier-2', team: 'Web Experience', slo: '99.5%', burn: 1.9, dependsOn: ['edge-api-gateway'] }
+        ]
+      }
+    };
+
+    const state = {
+      scenarioKey: 'INV-2194',
+      environment: 'production',
+      highlightCriticalPath: true,
+      selectedNodeId: null,
+      checkedPreflight: {}
+    };
+
+    function analyzeMigration(migrations) {
+      const blocking = [];
+      const warnings = [];
+      let pts = 0;
+      for (const m of migrations) {
+        if (/\bDROP\s+TABLE\b|\bDROP\s+COLUMN\b|\bTRUNCATE\b/i.test(m.sql)) {
+          blocking.push({ file: m.file, code: 'DROP_COLUMN', message: 'Destructive DDL cannot be safely undone via automated migrate:down.' });
+          pts = Math.max(pts, 28);
+        }
+        if (/\bDROP\s+INDEX\b(?!\s+CONCURRENTLY)|\bCREATE\s+INDEX\b(?!\s+CONCURRENTLY)/i.test(m.sql)) {
+          warnings.push({ file: m.file, code: 'NON_CONCURRENT_INDEX', message: 'Non-concurrent index DDL acquires AccessExclusiveLock.' });
+          pts = Math.max(pts, 14);
+        }
+      }
+      if (migrations.length > 0 && blocking.length === 0 && warnings.length === 0) pts = 4;
+      if (blocking.length > 0 && warnings.length > 0) pts = Math.min(30, pts + 2);
+      return { hasIrreversible: blocking.length > 0, hasLocking: warnings.length > 0, blocking, warnings, points: pts };
+    }
+
+    function evaluateScenario(sc, env) {
+      const envMult = env === 'production' ? 1.0 : env === 'canary' ? 0.85 : 0.65;
+      const mig = analyzeMigration(sc.pr.migrations);
+
+      let rawHotspot = 0;
+      const hotspots = sc.pr.files.filter((f) => f.historicalIncidents >= 2 || f.postmortem || f.lines >= 120);
+      for (const f of hotspots) {
+        const risk = f.historicalIncidents * 3.5 + (f.postmortem ? 5 : 0) + Math.min(5, f.churn30d * 0.4) + Math.min(4, f.lines / 80);
+        rawHotspot += Math.min(12, risk * 0.65);
+      }
+      const hotspotPoints = Math.min(25, Math.round(rawHotspot));
+
+      const teams = [...new Set(sc.services.map((s) => s.team))];
+      const tier0 = sc.services.filter((s) => s.tier === 'tier-0').length;
+      const tier1 = sc.services.filter((s) => s.tier === 'tier-1').length;
+      const highBurn = sc.services.filter((s) => s.burn >= 5.0).length;
+      const maxBurn = Math.max(...sc.services.map((s) => s.burn));
+      const burnBonus = maxBurn >= 10 ? 6 : maxBurn >= 5 ? 3 : 0;
+      const sloPoints = Math.min(30, Math.round(tier0 * 7 + tier1 * 3.5 + Math.min(6, teams.length * 1.5) + Math.min(6, highBurn * 2) + burnBonus));
+
+      // Detect service cycle
+      const hasCycle = sc.services.some((s) => s.dependsOn.length > 0 && sc.services.some((o) => o.dependsOn.includes(s.name) && s.name === sc.pr.service));
+      const topologyPoints = hasCycle ? 7 : 0;
+
+      let score = Math.min(100, Math.round((hotspotPoints + mig.points + sloPoints + topologyPoints) * envMult));
+      if (env === 'production' && mig.hasIrreversible && tier0 > 0 && score < 82) score = 82;
+
+      const tier = score >= 80 ? 'CRITICAL' : score >= 55 ? 'HIGH' : score >= 30 ? 'MEDIUM' : 'LOW';
+      const automatedRollbackAllowed = !mig.hasIrreversible;
+      const mode = mig.hasIrreversible ? 'BLOCKED_DESTRUCTIVE_SCHEMA' : 'FEATURE_FLAG_FIRST_THEN_REVERT';
+
+      const preflight = [
+        { id: 'PRE-01', title: 'Verify live service readiness probe', cmd: `curl -fsS --max-time 5 "${sc.deployment.health}"` },
+        { id: 'PRE-02', title: 'Capture 5m error-rate / lock baseline', cmd: `promql-check --query '${sc.deployment.query}' --window 5m` },
+        { id: 'PRE-03', title: `Notify ${teams.length} impacted downstream teams`, cmd: `incident-notify --issue ${sc.id} --teams "${teams.join(',')}"` }
+      ];
+      if (sc.pr.migrations.length > 0) {
+        preflight.push({ id: 'PRE-04', title: 'Inspect active PostgreSQL AccessExclusiveLocks', cmd: 'psql "$READONLY_DB_URL" -c "SELECT pid, state, wait_event_type FROM pg_stat_activity WHERE wait_event_type = \'Lock\';"' });
+      }
+
+      const steps = [
+        {
+          order: 1,
+          phase: 'CONTAINMENT',
+          title: `Degrade feature flag ${sc.featureFlag.key} (${sc.featureFlag.from} -> ${sc.featureFlag.to})`,
+          cmd: sc.featureFlag.cmd,
+          safety: 'SAFE_NON_DESTRUCTIVE (<30s)'
+        }
+      ];
+      if (!automatedRollbackAllowed) {
+        steps.push({
+          order: 2,
+          phase: 'DB_GUARDRAIL',
+          title: 'Create point-in-time DB snapshot & freeze automated down-migration runners',
+          cmd: `db-ops snapshot create --cluster "${sc.deployment.namespace}" --tag "${sc.id}-pre-forwardfix"`,
+          safety: 'MANDATORY_SAFETY_GATE'
+        });
+        steps.push({
+          order: 3,
+          phase: 'FORWARD_FIX',
+          title: 'Deploy expand-contract shadow column patch with DBA dual-approval',
+          cmd: `# BLOCKED: Do NOT run 'migrate:down' or blind 'git revert ${sc.pr.commitSha}'\ngit checkout -b forwardfix/${sc.id.toLowerCase()}`,
+          safety: 'REQUIRES_DBA_APPROVAL'
+        });
+      } else {
+        steps.push({
+          order: 2,
+          phase: 'CODE_REVERT',
+          title: `Create clean revert commit for ${sc.pr.id} (${sc.pr.commitSha})`,
+          cmd: `git revert --no-edit ${sc.pr.commitSha}`,
+          safety: 'SAFE_VERIFIED'
+        });
+        steps.push({
+          order: 3,
+          phase: 'DEPLOY_ROLLBACK',
+          title: `Roll back ${sc.deployment.name} to ${sc.pr.previousReleaseTag}`,
+          cmd: sc.deployment.platform === 'helm'
+            ? `helm rollback ${sc.deployment.name} --namespace ${sc.deployment.namespace} --wait --timeout 3m`
+            : `kubectl rollout undo deployment/${sc.deployment.name} -n ${sc.deployment.namespace}`,
+          safety: 'SAFE_VERIFIED'
+        });
+      }
+      steps.push({
+        order: steps.length + 1,
+        phase: 'VERIFICATION',
+        title: 'Confirm downstream SLO burn rate drops below 1x over 5m window',
+        cmd: `promql-check --query '${sc.deployment.query}' --expect-below 0.01 --duration 5m`,
+        safety: 'VERIFICATION'
+      });
+
+      return {
+        score,
+        tier,
+        factors: { hotspotPoints, migrationPoints: mig.points, sloPoints, topologyPoints },
+        mig,
+        hasCycle,
+        teams,
+        automatedRollbackAllowed,
+        mode,
+        preflight,
+        steps
+      };
+    }
+
+    function buildMarkdown(sc, evalRes) {
+      const lines = [
+        `# ContextGuard Safe-Rollback Runbook — ${sc.id}`,
+        '',
+        `- **Risk Tier**: \`${evalRes.tier}\` (**${evalRes.score}/100**, env: \`${state.environment}\`)`,
+        `- **Rollback Mode**: \`${evalRes.mode}\``,
+        `- **Automated Rollback Allowed**: \`${evalRes.automatedRollbackAllowed ? 'YES' : 'NO (BLOCKED BY GUARDRAIL)'}\``,
+        `- **Impacted Teams (${evalRes.teams.length})**: ${evalRes.teams.join(', ')}`,
+        '',
+        '## Pre-Flight Checks',
+        ...evalRes.preflight.map((p) => `- [ ] **${p.id}**: ${p.title}\n  \`${p.cmd}\``),
+        '',
+        '## Execution Steps',
+        ...evalRes.steps.map((s) => `${s.order}. **[${s.phase}] ${s.title}** (${s.safety})\n   \`\`\`bash\n   ${s.cmd}\n   \`\`\``)
+      ];
+      return lines.join('\n');
+    }
+
+    function renderGraph(sc, evalRes) {
+      const svg = document.getElementById('contextSvg');
+      const nodes = [];
+      const edges = [];
+
+      // Column 1: Bitbucket PR & Hotspot File
+      nodes.push({ id: `pr:${sc.pr.id}`, label: sc.pr.id, sub: sc.pr.commitSha.slice(0, 8), x: 115, y: 120, color: '#a78bfa', product: 'Bitbucket PR', detail: sc.pr.title, critical: true });
+      const topFile = sc.pr.files[0];
+      nodes.push({ id: `file:${topFile.path}`, label: topFile.path.split('/').pop(), sub: `${topFile.historicalIncidents} past incidents`, x: 115, y: 270, color: topFile.historicalIncidents >= 2 ? '#ef4444' : '#a78bfa', product: 'Hotspot File', detail: `${topFile.path} (30d churn: ${topFile.churn30d})`, critical: false });
+      edges.push({ from: `pr:${sc.pr.id}`, to: `file:${topFile.path}`, label: 'TOUCHES', conf: 0.85, critical: false });
+
+      // Column 2: Jira Incident & Linked Issues
+      nodes.push({ id: `jira:${sc.id}`, label: sc.id, sub: sc.severity, x: 325, y: 145, color: '#2684ff', product: 'Jira Incident', detail: sc.title, critical: true });
+      edges.push({ from: `pr:${sc.pr.id}`, to: `jira:${sc.id}`, label: 'TRIGGERED', conf: 0.96, critical: true });
+      sc.jiraLinks.forEach((jl, idx) => {
+        const y = 270 + idx * 82;
+        nodes.push({ id: `jira:${jl.key}`, label: jl.key, sub: jl.type, x: 325, y, color: '#60a5fa', product: `Jira ${jl.type}`, detail: jl.summary, critical: false });
+        edges.push({ from: `jira:${jl.key}`, to: `jira:${sc.id}`, label: 'LINKED', conf: 0.88, critical: false });
+      });
+
+      // Column 3: Confluence Docs
+      sc.confluence.slice(0, 2).forEach((doc, idx) => {
+        const y = 90 + idx * 215;
+        nodes.push({ id: `conf:${doc.id}`, label: doc.id, sub: doc.type.toUpperCase(), x: 525, y, color: '#38bdf8', product: `Confluence ${doc.type}`, detail: `${doc.title} — ${doc.guidance}`, critical: false });
+        edges.push({ from: `conf:${doc.id}`, to: `jira:${sc.id}`, label: doc.type === 'runbook' ? 'GUIDES' : 'PRECEDENT', conf: 0.91, critical: false });
+      });
+
+      // Column 4: Service Topology
+      const svcPositions = sc.services.map((s, idx) => {
+        const spacing = Math.min(82, 320 / Math.max(1, sc.services.length - 1));
+        return { ...s, x: 735, y: 65 + idx * spacing };
+      });
+      svcPositions.forEach((s, idx) => {
+        nodes.push({
+          id: `svc:${s.name}`,
+          label: s.name,
+          sub: `${s.tier} · ${s.burn}x burn`,
+          x: s.x,
+          y: s.y,
+          color: s.burn >= 10 ? '#ef4444' : s.tier === 'tier-0' ? '#f97316' : '#34d399',
+          product: `Service (${s.team})`,
+          detail: `SLO ${s.slo} · Error budget burn ${s.burn}x · Team: ${s.team}`,
+          critical: idx <= 1
+        });
+      });
+
+      edges.push({ from: `jira:${sc.id}`, to: `svc:${sc.pr.service}`, label: 'IMPACTS', conf: 0.95, critical: true });
+      for (const s of sc.services) {
+        for (const dep of s.dependsOn) {
+          const isCycleBack = evalRes.hasCycle && s.name === sc.pr.service;
+          edges.push({
+            from: `svc:${dep}`,
+            to: `svc:${s.name}`,
+            label: isCycleBack ? 'CYCLE!' : 'PROPAGATES',
+            conf: isCycleBack ? 0.82 : 0.99,
+            critical: !isCycleBack && dep === sc.pr.service,
+            isCycle: isCycleBack
+          });
+        }
+      }
+
+      const nodeById = Object.fromEntries(nodes.map((n) => [n.id, n]));
+      let markup = `
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" />
+          </marker>
+          <marker id="arrowCrit" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+          </marker>
+          <marker id="arrowCycle" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#ef4444" />
+          </marker>
+        </defs>
+      `;
+
+      for (const e of edges) {
+        const a = nodeById[e.from];
+        const b = nodeById[e.to];
+        if (!a || !b) continue;
+        const isCrit = state.highlightCriticalPath && e.critical;
+        const stroke = e.isCycle ? '#ef4444' : isCrit ? '#38bdf8' : '#334155';
+        const marker = e.isCycle ? 'url(#arrowCycle)' : isCrit ? 'url(#arrowCrit)' : 'url(#arrow)';
+        const dash = e.isCycle ? 'stroke-dasharray="6,4"' : '';
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const cx = (a.x + b.x) / 2 + (Math.abs(dx) < 20 ? (e.isCycle ? -72 : 48) : 0);
+        const cy = (a.y + b.y) / 2 + (Math.abs(dy) < 20 ? -24 : 0);
+        markup += `<path d="M ${a.x} ${a.y} Q ${cx} ${cy} ${b.x} ${b.y}" fill="none" stroke="${stroke}" stroke-width="${isCrit || e.isCycle ? 2.5 : 1.4}" ${dash} marker-end="${marker}" opacity="${isCrit || e.isCycle ? 0.95 : 0.65}" />`;
+      }
+
+      for (const n of nodes) {
+        const selected = state.selectedNodeId === n.id;
+        const ring = selected ? '#ffffff' : n.critical && state.highlightCriticalPath ? '#38bdf8' : n.color;
+        markup += `
+          <g class="cg-node" data-id="${n.id}" style="cursor:pointer;">
+            <rect x="${n.x - 86}" y="${n.y - 24}" width="172" height="48" rx="10" fill="#10192d" stroke="${ring}" stroke-width="${selected ? 2.6 : 1.6}" />
+            <circle cx="${n.x - 68}" cy="${n.y}" r="6" fill="${n.color}" />
+            <text x="${n.x - 55}" y="${n.y - 3}" fill="#f8fafc" font-size="11.5" font-weight="700" font-family="system-ui, sans-serif">${n.label.slice(0, 18)}</text>
+            <text x="${n.x - 55}" y="${n.y + 13}" fill="#94a3b8" font-size="10" font-family="ui-monospace, monospace">${n.sub.slice(0, 22)}</text>
+          </g>
+        `;
+      }
+
+      svg.innerHTML = markup;
+      svg.querySelectorAll('.cg-node').forEach((el) => {
+        el.addEventListener('click', () => {
+          const id = el.getAttribute('data-id');
+          state.selectedNodeId = id;
+          const node = nodeById[id];
+          document.getElementById('nodeInspector').innerHTML =
+            `<strong>${node.product}: ${node.label}</strong> &middot; <span style="color:var(--accent);">${node.sub}</span><br/><span style="color:var(--muted);">${node.detail}</span>`;
+          renderGraph(sc, evalRes);
+        });
+      });
+    }
+
+    function renderAll() {
+      const sc = SCENARIOS[state.scenarioKey];
+      const evalRes = evaluateScenario(sc, state.environment);
+
+      document.getElementById('incidentSubtitle').textContent = `${sc.id} (${sc.severity}) — ${sc.title}`;
+
+      document.getElementById('summaryStrip').innerHTML = `
+        <div class="metric-card">
+          <div class="metric-label">Blast Radius Risk Score</div>
+          <div class="metric-value">${evalRes.score} / 100 <span class="badge tier-${evalRes.tier}">${evalRes.tier}</span></div>
+          <div class="metric-sub">Deterministic score (${state.environment} tier)</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Rollback Safety Gate</div>
+          <div class="metric-value" style="font-size:16px;color:${evalRes.automatedRollbackAllowed ? '#34d399' : '#f87171'};">${evalRes.automatedRollbackAllowed ? 'AUTO-REVERT SAFE' : 'DESTRUCTIVE BLOCKED'}</div>
+          <div class="metric-sub">${evalRes.mode}</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Impacted Teams &amp; Services</div>
+          <div class="metric-value">${evalRes.teams.length} Teams <span style="font-size:14px;color:var(--muted);">/ ${sc.services.length} Svcs</span></div>
+          <div class="metric-sub">${evalRes.teams.join(', ')}</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Topology Cycle Detection</div>
+          <div class="metric-value" style="font-size:18px;color:${evalRes.hasCycle ? '#fbbf24' : '#34d399'};">${evalRes.hasCycle ? '1 Cycle Broken' : 'Acyclic DAG'}</div>
+          <div class="metric-sub">${evalRes.hasCycle ? 'Cyclic feedback loop isolated safely' : 'Clean topological propagation'}</div>
+        </div>
+      `;
+
+      const factors = [
+        { label: 'Hotspot Files & Churn', val: evalRes.factors.hotspotPoints, max: 25, color: '#a78bfa' },
+        { label: 'DB Migration Safety', val: evalRes.factors.migrationPoints, max: 30, color: evalRes.mig.hasIrreversible ? '#ef4444' : '#38bdf8' },
+        { label: 'Downstream SLO Impact', val: evalRes.factors.sloPoints, max: 30, color: '#f97316' },
+        { label: 'Topology / Cycle Penalty', val: evalRes.factors.topologyPoints, max: 15, color: '#fbbf24' }
+      ];
+      document.getElementById('factorBars').innerHTML = factors.map((f) => `
+        <div class="factor-row">
+          <div class="factor-head"><span>${f.label}</span><strong>${f.val} / ${f.max}</strong></div>
+          <div class="bar-bg"><div class="bar-fill" style="width:${Math.round((f.val / f.max) * 100)}%;background:${f.color};"></div></div>
+        </div>
+      `).join('');
+
+      document.querySelector('#sloTable tbody').innerHTML = sc.services.map((s) => `
+        <tr>
+          <td><strong>${s.name}</strong></td>
+          <td>${s.team}</td>
+          <td>${s.tier}</td>
+          <td style="color:${s.burn >= 10 ? '#f87171' : s.burn >= 5 ? '#fbbf24' : '#34d399'};font-weight:700;">${s.burn}x</td>
+          <td><span class="badge ${s.burn >= 10 ? 'tier-CRITICAL' : s.burn >= 5 ? 'tier-HIGH' : 'tier-LOW'}">${s.burn >= 10 ? 'PAGE NOW' : s.burn >= 5 ? 'ELEVATED' : 'WATCH'}</span></td>
+        </tr>
+      `).join('');
+
+      document.getElementById('guardrailBanner').innerHTML = evalRes.automatedRollbackAllowed
+        ? `<div class="alert-banner alert-safe"><strong>GUARDRAIL PASS:</strong> No destructive schema migrations detected. Feature-flag circuit breaker + controlled revert verified safe.</div>`
+        : `<div class="alert-banner alert-blocked"><strong>GUARDRAIL BLOCKED (SECONDARY OUTAGE PREVENTED):</strong> Irreversible <code>DROP COLUMN</code> + non-concurrent index DDL found in <code>${sc.pr.migrations[0].file}</code>. Automated <code>migrate:down</code> and blind <code>git revert</code> are blocked. Use feature-flag containment + DBA forward-fix.</div>`;
+
+      document.getElementById('rollbackSteps').innerHTML = evalRes.steps.map((st) => `
+        <div class="step-item">
+          <div class="step-head">
+            <span>${st.order}. [${st.phase}] ${st.title}</span>
+            <span class="badge ${st.safety.includes('DBA') ? 'tier-CRITICAL' : st.safety.includes('GATE') ? 'tier-HIGH' : 'tier-LOW'}">${st.safety}</span>
+          </div>
+          <pre class="cmd">${st.cmd}</pre>
+        </div>
+      `).join('');
+
+      const listEl = document.getElementById('preflightList');
+      listEl.innerHTML = evalRes.preflight.map((p) => {
+        const key = `${sc.id}:${p.id}`;
+        const checked = Boolean(state.checkedPreflight[key]);
+        return `
+          <label>
+            <input type="checkbox" data-key="${key}" ${checked ? 'checked' : ''} />
+            <div><strong>${p.id}</strong> — ${p.title}<div style="font-family:var(--mono);font-size:11px;color:#7dd3fc;margin-top:3px;">${p.cmd}</div></div>
+          </label>
+        `;
+      }).join('');
+
+      const updateCheckCount = () => {
+        const done = evalRes.preflight.filter((p) => state.checkedPreflight[`${sc.id}:${p.id}`]).length;
+        const badge = document.getElementById('checkProgress');
+        badge.textContent = `${done} / ${evalRes.preflight.length} Verified`;
+        badge.className = `badge ${done === evalRes.preflight.length ? 'tier-LOW' : 'tier-MEDIUM'}`;
+      };
+      updateCheckCount();
+      listEl.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
+        cb.addEventListener('change', () => {
+          state.checkedPreflight[cb.getAttribute('data-key')] = cb.checked;
+          updateCheckCount();
+        });
+      });
+
+      document.getElementById('confluenceRefs').innerHTML = sc.confluence.map((c) => `
+        <div style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;margin-bottom:8px;background:#0c1426;">
+          <strong style="color:var(--confluence);">${c.id}</strong> <span class="badge tier-LOW">${c.type.toUpperCase()}</span> — ${c.title}
+          <div style="font-size:12px;color:var(--muted);margin-top:4px;">${c.guidance}</div>
+        </div>
+      `).join('');
+
+      const jiraBadge = document.getElementById('jiraSurfaceBadge');
+      jiraBadge.textContent = `${evalRes.tier} (${evalRes.score}/100)`;
+      jiraBadge.className = `badge tier-${evalRes.tier}`;
+      document.getElementById('jiraSurfaceBody').innerHTML = `
+        <div style="font-weight:700;color:#f8fafc;margin-bottom:6px;">${sc.id}: ${sc.title}</div>
+        <div style="color:var(--muted);font-size:12px;margin-bottom:8px;">Mode: <strong style="color:${evalRes.automatedRollbackAllowed ? '#34d399' : '#f87171'};">${evalRes.mode}</strong> &middot; Teams: ${evalRes.teams.join(', ')}</div>
+        <div style="font-size:12px;margin-bottom:6px;">${evalRes.automatedRollbackAllowed ? 'Guardrail PASS: Safe feature-flag kill-switch + controlled revert verified.' : 'Guardrail BLOCKED: Irreversible SQL DDL detected. Automated migrate:down halted.'}</div>
+        <pre class="cmd">${evalRes.steps[0].cmd}</pre>
+      `;
+
+      const primaryDoc = sc.confluence[0];
+      const confBadge = document.getElementById('confSurfaceBadge');
+      confBadge.textContent = evalRes.automatedRollbackAllowed ? 'ROLLBACK VERIFIED' : 'DDL GUARDRAIL ACTIVE';
+      confBadge.className = `badge ${evalRes.automatedRollbackAllowed ? 'tier-LOW' : 'tier-CRITICAL'}`;
+      document.getElementById('confluenceSurfaceBody').innerHTML = `
+        <div style="font-weight:700;color:#f8fafc;margin-bottom:6px;">Page: ${primaryDoc.id} &mdash; ${primaryDoc.title}</div>
+        <div style="color:var(--muted);font-size:12px;margin-bottom:8px;">Active Linked Incident: <strong style="color:#60a5fa;">${sc.id}</strong> (${sc.severity}) &middot; PR: <code>${sc.pr.id}</code> &middot; Cycle: ${evalRes.hasCycle ? '1 Broken' : 'Acyclic'}</div>
+        <div style="font-size:12px;padding:8px 10px;border-radius:8px;background:#070d18;border:1px solid #1d2b45;color:#cbd5e1;">
+          <strong>Runbook Guidance Surfaced to Rovo:</strong> ${primaryDoc.guidance}
+        </div>
+      `;
+
+      renderGraph(sc, evalRes);
+    }
+
+    document.querySelectorAll('.pill[data-surface]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.pill[data-surface]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const mode = btn.getAttribute('data-surface');
+        const jiraCard = document.getElementById('jiraSurfaceCard');
+        const confCard = document.getElementById('confluenceSurfaceCard');
+        jiraCard.style.display = mode === 'confluence' ? 'none' : 'block';
+        confCard.style.display = mode === 'jira' ? 'none' : 'block';
+        jiraCard.classList.toggle('active-surface', mode !== 'confluence');
+        confCard.classList.toggle('active-surface', mode !== 'jira');
+      });
+    });
+
+    document.querySelectorAll('.pill[data-scenario]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.pill[data-scenario]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.scenarioKey = btn.getAttribute('data-scenario');
+        state.selectedNodeId = null;
+        document.getElementById('nodeInspector').textContent =
+          'Click any node in the graph to inspect cross-product provenance, centrality, and causal links.';
+        renderAll();
+      });
+    });
+
+    document.getElementById('envSelect').addEventListener('change', (e) => {
+      state.environment = e.target.value;
+      renderAll();
+    });
+
+    document.getElementById('togglePathBtn').addEventListener('click', (e) => {
+      state.highlightCriticalPath = !state.highlightCriticalPath;
+      e.target.textContent = `Highlight Critical Path: ${state.highlightCriticalPath ? 'ON' : 'OFF'}`;
+      renderAll();
+    });
+
+    document.getElementById('runRovoBtn').addEventListener('click', () => {
+      const sc = SCENARIOS[state.scenarioKey];
+      const evalRes = evaluateScenario(sc, state.environment);
+      const trace = [
+        `[Rovo Agent: contextguard-agent] Invoked for ${sc.id} (${state.environment})`,
+        `1) GET action:analyze-incident-context -> fused Jira(${sc.jiraLinks.length + 1}), Confluence(${sc.confluence.length}), Bitbucket(${sc.pr.id}), Services(${sc.services.length}) | cycle=${evalRes.hasCycle}`,
+        `2) GET action:score-blast-radius -> ${evalRes.score}/100 [${evalRes.tier}] | hotspots=${evalRes.factors.hotspotPoints}, migration=${evalRes.factors.migrationPoints}, slo=${evalRes.factors.sloPoints}, topology=${evalRes.factors.topologyPoints}`,
+        `3) GET action:generate-safe-rollback -> mode=${evalRes.mode} | autoRollbackAllowed=${evalRes.automatedRollbackAllowed}`,
+        evalRes.automatedRollbackAllowed
+          ? `=> DECISION: Safe to trigger ${sc.featureFlag.key} -> ${sc.featureFlag.to} then revert ${sc.pr.commitSha}.`
+          : `=> GUARDRAIL BLOCK: Halted destructive down-migration for ${sc.pr.migrations[0].file}. Recommended flag isolation + DBA forward-fix.`
+      ];
+      document.getElementById('rovoLog').textContent = trace.join('\n');
+    });
+
+    document.getElementById('postBriefBtn').addEventListener('click', () => {
+      const sc = SCENARIOS[state.scenarioKey];
+      const evalRes = evaluateScenario(sc, state.environment);
+      const adfPreview = {
+        action: 'post-incident-brief',
+        actionVerb: 'CREATE',
+        endpoint: `POST /rest/api/3/issue/${sc.id}/comment`,
+        status: 'DRY_RUN_VALIDATED',
+        summary: { riskTier: evalRes.tier, score: evalRes.score, mode: evalRes.mode, teamsNotified: evalRes.teams }
+      };
+      document.getElementById('rovoLog').textContent = JSON.stringify(adfPreview, null, 2);
+    });
+
+    document.getElementById('copyMdBtn').addEventListener('click', async () => {
+      const sc = SCENARIOS[state.scenarioKey];
+      const md = buildMarkdown(sc, evaluateScenario(sc, state.environment));
+      try {
+        await navigator.clipboard.writeText(md);
+        document.getElementById('copyMdBtn').textContent = 'Copied!';
+        setTimeout(() => { document.getElementById('copyMdBtn').textContent = 'Copy Markdown'; }, 1600);
+      } catch {
+        document.getElementById('rovoLog').textContent = md;
+      }
+    });
+
+    document.getElementById('downloadMdBtn').addEventListener('click', () => {
+      const sc = SCENARIOS[state.scenarioKey];
+      const md = buildMarkdown(sc, evaluateScenario(sc, state.environment));
+      const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ContextGuard-Runbook-${sc.id}.md`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>

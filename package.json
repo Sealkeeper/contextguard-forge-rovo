@@ -1,0 +1,29 @@
+{
+  "name": "contextguard-forge-app",
+  "version": "1.0.0",
+  "description": "ContextGuard: Cross-Product Incident Context Graph & Safe-Rollback Rovo Agent for Atlassian Forge (Codegeist 2026)",
+  "type": "module",
+  "main": "src/index.mjs",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "demo": "node src/cli_demo.mjs",
+    "demo:json": "node src/cli_demo.mjs --format=json",
+    "verify:static": "node scripts/verify_static.mjs",
+    "verify:all": "node --test test/*.test.mjs && node scripts/verify_static.mjs"
+  },
+  "keywords": [
+    "atlassian-forge",
+    "rovo-agent",
+    "codegeist-2026",
+    "incident-response",
+    "context-graph",
+    "safe-rollback",
+    "jira",
+    "confluence",
+    "bitbucket"
+  ],
+  "license": "MIT"
+}

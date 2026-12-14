@@ -1,0 +1,38 @@
+name: ContextGuard CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Node 22 Unit, E2E & Forge Static Verification
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run 34 native Node 22 unit & E2E tests
+        run: node --test test/*.test.mjs
+
+      - name: Verify Atlassian Forge manifest & HTML/JS syntax
+        run: node scripts/verify_static.mjs
+
+      - name: Smoke-test CLI Markdown & JSON outputs
+        run: |
+          node src/cli_demo.mjs --scenario=INV-2194 > /dev/null
+          node src/cli_demo.mjs --scenario=PAY-4821 > /dev/null
+          node src/cli_demo.mjs --scenario=ALL --format=json > /dev/null

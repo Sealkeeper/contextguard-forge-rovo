@@ -1,0 +1,11 @@
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
+tmp/
+.tmp/
+*.webm
+*.wav
+*.mp3
+*.png
+!docs/contextguard_demo.mp4

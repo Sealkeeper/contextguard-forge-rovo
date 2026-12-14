@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 4L56 14V31C56 46.5 45.8 57.1 32 61C18.2 57.1 8 46.5 8 31V14L32 4Z' fill='%230F172A' stroke='%2338BDF8' stroke-width='4'/%3E%3Ccircle cx='32' cy='34' r='8' fill='%2310B981'/%3E%3C/svg%3E" />
+  <title>ContextGuard — 2.5-Minute HD Walkthrough Video | Codegeist 2026</title>
+  <style>
+    :root {
+      --bg: #080e1a;
+      --panel: #10192d;
+      --panel-alt: #142038;
+      --border: #233252;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --indigo: #818cf8;
+      --low: #10b981;
+      --high: #f97316;
+      --critical: #ef4444;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { max-width: 100%; overflow-x: hidden; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: radial-gradient(circle at top right, #112240 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+    a { color: inherit; text-decoration: none; }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 24px;
+      background: rgba(16, 25, 45, 0.94);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(8px);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .brand small {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .nav-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      color: var(--text);
+      transition: border-color 0.15s ease, filter 0.15s ease;
+    }
+    .btn:hover { border-color: var(--accent); color: #fff; }
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      border-color: #38bdf8;
+      color: #fff;
+    }
+    .btn-primary:hover { filter: brightness(1.08); }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .badge-green { background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); }
+    .badge-sky { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.4); }
+    .badge-red { background: rgba(239, 68, 68, 0.18); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.45); }
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 24px 20px 48px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 20px;
+    }
+    .container > *, .hero-grid > * { min-width: 0; }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 980px) {
+      .hero-grid { grid-template-columns: 1fr; }
+      .topbar { padding: 12px 16px; }
+      .container { padding: 16px 14px 40px; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      min-width: 0;
+    }
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .card-header h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .video-shell {
+      background: #050912;
+      border: 1px solid #1d2b45;
+      border-radius: 12px;
+      overflow: hidden;
+      position: relative;
+      aspect-ratio: 16 / 9;
+    }
+    video#demoVideo {
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: #050912;
+      object-fit: contain;
+    }
+    .video-meta {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .chapter-list {
+      display: grid;
+      gap: 10px;
+    }
+    .chapter-btn {
+      width: 100%;
+      text-align: left;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 13px;
+      color: var(--text);
+      cursor: pointer;
+      display: grid;
+      grid-template-columns: 58px minmax(0, 1fr);
+      gap: 10px;
+      align-items: start;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .chapter-btn:hover {
+      border-color: var(--accent);
+      background: #182744;
+    }
+    .chapter-btn.active {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.12);
+    }
+    .chapter-time {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      padding-top: 2px;
+    }
+    .chapter-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    .chapter-desc {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .highlights-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 14px;
+    }
+    .hl-card {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      min-width: 0;
+    }
+    .hl-card h3 {
+      margin: 0 0 6px;
+      font-size: 14px;
+      color: #f8fafc;
+    }
+    .hl-card p {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    code {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: #7dd3fc;
+      background: #070d18;
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+    .footer-note {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg width="36" height="36" viewBox="0 0 64 64" fill="none" aria-label="ContextGuard Shield">
+        <path d="M32 4L56 14V31C56 46.5 45.8 57.1 32 61C18.2 57.1 8 46.5 8 31V14L32 4Z" fill="#0F172A" stroke="#38BDF8" stroke-width="3.5"/>
+        <circle cx="22" cy="24" r="4.5" fill="#38BDF8"/>
+        <circle cx="42" cy="24" r="4.5" fill="#818CF8"/>
+        <circle cx="32" cy="41" r="5" fill="#10B981"/>
+        <path d="M25.8 25.8L29.5 36.8M38.2 25.8L34.5 36.8M26.5 24H37.5" stroke="#E2E8F0" stroke-width="2.4" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <h1>ContextGuard HD Demo <span class="badge badge-green">Codegeist 2026</span></h1>
+        <small>Cross-Product Incident Context Graph &amp; Safe-Rollback Rovo Agent &middot; 1280&times;720 Narrated Walkthrough</small>
+      </div>
+    </div>
+    <nav class="nav-actions" aria-label="Primary Navigation">
+      <a class="btn btn-primary" href="./">&larr; Interactive Console</a>
+      <a class="btn" href="./contextguard_demo.mp4" download>Download MP4</a>
+      <a class="btn" href="https://github.com/Sealkeeper/contextguard-forge-rovo" target="_blank" rel="noopener noreferrer">GitHub Repository &nearr;</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="hero-grid">
+      <div class="card">
+        <div class="card-header">
+          <h2>Narrated Live Walkthrough (Atlassian Forge + Rovo Agent)</h2>
+          <span id="playbackStatus" class="badge badge-sky">HD 720p &middot; H.264 / AAC</span>
+        </div>
+        <div class="video-shell">
+          <video id="demoVideo" controls playsinline preload="metadata" src="./contextguard_demo.mp4">
+            Your browser does not support HTML5 video. <a href="./contextguard_demo.mp4">Download the MP4 walkthrough directly</a>.
+          </video>
+        </div>
+        <div class="video-meta">
+          <span>Active chapter: <strong id="activeChapterLabel" style="color:var(--text);">00:00 — Problem &amp; ContextGuard Overview</strong></span>
+          <span>Click any chapter timestamp on the right to jump instantly.</span>
+        </div>
+      </div>
+
+      <aside class="card">
+        <div class="card-header">
+          <h2>Jump to Chapter</h2>
+          <span class="badge badge-red">Zero Paid LLMs</span>
+        </div>
+        <div class="chapter-list" id="chapterList">
+          <button type="button" class="chapter-btn active" data-time="0" data-label="00:00 — Problem & ContextGuard Overview">
+            <span class="chapter-time">00:00</span>
+            <div>
+              <div class="chapter-title">Problem &amp; ContextGuard Overview</div>
+              <div class="chapter-desc">Fragmented SEV-1 context across Jira, Confluence, and Bitbucket, and why blind rollbacks cause data loss.</div>
+            </div>
+          </button>
+          <button type="button" class="chapter-btn" data-time="23" data-label="00:23 — INV-2194 CRITICAL (92/100) & Cycle Breaker">
+            <span class="chapter-time">00:23</span>
+            <div>
+              <div class="chapter-title">INV-2194 CRITICAL (92/100) &amp; Cycle Breaker</div>
+              <div class="chapter-desc">Causal Context Graph fusion, DFS circular dependency detection, and automated destructive SQL DDL blocking.</div>
+            </div>
+          </button>
+          <button type="button" class="chapter-btn" data-time="51" data-label="00:51 — Rovo Agent 4-Action Trace & Safe Runbook">
+            <span class="chapter-time">00:51</span>
+            <div>
+              <div class="chapter-title">Rovo Agent 4-Action Trace &amp; Safe Runbook</div>
+              <div class="chapter-desc">Live 4-action execution log, Jira ADF brief preview, feature-flag kill-switch, and DBA forward-fix gate.</div>
+            </div>
+          </button>
+          <button type="button" class="chapter-btn" data-time="77" data-label="01:17 — PAY-4821 HIGH (58) & GW-7703 MEDIUM (37)">
+            <span class="chapter-time">01:17</span>
+            <div>
+              <div class="chapter-title">PAY-4821 HIGH (58) &amp; GW-7703 MEDIUM (37)</div>
+              <div class="chapter-desc">Safe additive DDL verification, Kubernetes &amp; Helm rollbacks, and live production/staging recalibration.</div>
+            </div>
+          </button>
+          <button type="button" class="chapter-btn" data-time="104" data-label="01:44 — Jira Panel, Confluence Byline & Architecture">
+            <span class="chapter-time">01:44</span>
+            <div>
+              <div class="chapter-title">Jira Panel, Confluence Byline &amp; Architecture</div>
+              <div class="chapter-desc">In-product Forge UI surfaces, minimal scopes, 34/34 native Node 22 tests, and instant deployment.</div>
+            </div>
+          </button>
+        </div>
+      </aside>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2>Atlassian Forge &amp; Rovo Architecture Highlights</h2>
+        <a class="btn" href="./">Open Live Console &rarr;</a>
+      </div>
+      <div class="highlights-grid">
+        <div class="hl-card">
+          <h3>Rovo Agent + 4 Typed Actions</h3>
+          <p>Declares <code>rovo:agent</code> (<code>contextguard-agent</code>) wired to 3 read-only <code>GET</code> actions and 1 <code>CREATE</code> Jira ADF brief publisher.</p>
+        </div>
+        <div class="hl-card">
+          <h3>Deterministic Cycle &amp; DDL Guardrails</h3>
+          <p>Canonical DFS breaks hidden service dependency cycles while static SQL analysis blocks destructive <code>DROP COLUMN</code> / non-concurrent index rollbacks.</p>
+        </div>
+        <div class="hl-card">
+          <h3>Jira Panel &amp; Confluence Byline</h3>
+          <p>Native <code>jira:issuePanel</code> and <code>confluence:contentBylineItem</code> surfaces bring risk tiers and rollback commands directly where engineers work.</p>
+        </div>
+        <div class="hl-card">
+          <h3>34/34 Tests &amp; Zero External Billing</h3>
+          <p>Pure Node 22 ES modules verified by GitHub Actions CI with zero third-party runtime dependencies and zero paid external LLM API keys.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="footer-note">
+      ContextGuard &middot; Codegeist 2026 (Apps for Software Teams &middot; Best Agents — Rovo) &middot; Open Source MIT
+    </div>
+  </main>
+
+  <script>
+    const video = document.getElementById('demoVideo');
+    const chapterBtns = [...document.querySelectorAll('.chapter-btn')];
+    const activeLabel = document.getElementById('activeChapterLabel');
+    const statusBadge = document.getElementById('playbackStatus');
+
+    function setActiveChapter(targetBtn) {
+      chapterBtns.forEach((btn) => btn.classList.remove('active'));
+      if (targetBtn) {
+        targetBtn.classList.add('active');
+        activeLabel.textContent = targetBtn.getAttribute('data-label') || '';
+      }
+    }
+
+    chapterBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const seconds = Number(btn.getAttribute('data-time') || '0');
+        setActiveChapter(btn);
+        try {
+          video.currentTime = seconds;
+          const playPromise = video.play();
+          if (playPromise && typeof playPromise.catch === 'function') {
+            playPromise.catch(() => {});
+          }
+        } catch (_err) {
+          // Ignore seek errors before metadata is loaded
+        }
+      });
+    });
+
+    video.addEventListener('loadedmetadata', () => {
+      if (Number.isFinite(video.duration) && video.duration > 0) {
+        const mins = Math.floor(video.duration / 60);
+        const secs = Math.round(video.duration % 60).toString().padStart(2, '0');
+        statusBadge.textContent = `HD 720p · ${mins}:${secs} · H.264 / AAC`;
+      }
+    });
+
+    video.addEventListener('timeupdate', () => {
+      const now = video.currentTime || 0;
+      let current = chapterBtns[0];
+      for (const btn of chapterBtns) {
+        const t = Number(btn.getAttribute('data-time') || '0');
+        if (now >= t - 0.5) current = btn;
+      }
+      setActiveChapter(current);
+    });
+  </script>
+</body>
+</html>
